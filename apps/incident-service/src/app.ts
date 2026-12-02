@@ -4,6 +4,7 @@ import cors from '@fastify/cors';
 import multipart from '@fastify/multipart';
 import jwt from '@fastify/jwt';
 import { createHash } from 'node:crypto';
+import reportsRoutes from './routes/reports.routes.js';
 
 import { incidentRoutes } from './routes/incident.routes.js';
 
@@ -59,6 +60,10 @@ export const buildApp = () => {
 
   app.register(incidentRoutes, {
     prefix: '/api/v1/incidents',
+  });
+
+  app.register(reportsRoutes, {
+    prefix: '/api/v1/reports',
   });
 
   return app;

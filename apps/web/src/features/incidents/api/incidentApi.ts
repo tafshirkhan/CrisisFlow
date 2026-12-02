@@ -21,6 +21,12 @@ const API_BASE_URL =
 //     'Content-Type': 'application/json',
 //   },
 // });
+
+export const INCIDENTS_CHANGED_EVENT = 'incidents-changed';
+export function notifyIncidentsChanged() {
+  window.dispatchEvent(new Event(INCIDENTS_CHANGED_EVENT));
+}
+
 const api = axios.create({
   baseURL: API_BASE_URL,
 });
@@ -42,6 +48,8 @@ export async function createIncident(
     '/incidents',
     incident,
   );
+
+  notifyIncidentsChanged();
 
   return response.data.incident;
 }
@@ -108,6 +116,8 @@ export async function cancelIncident(
   incidentId: string,
 ): Promise<void> {
   await api.post(`/incidents/${encodeURIComponent(incidentId)}/cancel`);
+
+  notifyIncidentsChanged();
 }
 
 
@@ -126,12 +136,14 @@ export interface GetIncidentsParams {
   limit?: number;
   offset?: number;
   priority?: string;
+  status?: string;
 }
 
 export async function getIncidents({
   limit = 10,
   offset = 0,
   priority,
+  status,
 }: GetIncidentsParams = {}): Promise<ListIncidentsResponse> {
   const response = await api.get<ListIncidentsResponse>(
     '/incidents',
@@ -140,6 +152,7 @@ export async function getIncidents({
         limit,
         offset,
         ...(priority ? { priority: priority.toUpperCase() } : {}),
+        ...(status ? {status: status.toUpperCase()} : {}),
       },
     },
   );

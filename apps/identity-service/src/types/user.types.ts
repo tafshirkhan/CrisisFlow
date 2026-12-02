@@ -1,8 +1,5 @@
-export type UserRole =
-  | 'CITIZEN'
-  | 'DISPATCHER'
-  | 'RESPONDER'
-  | 'ADMIN';
+import type { UserRole } from './auth.types.js';
+export type { UserRole } from './auth.types.js';
 
 export interface UserRecord {
   id: string;
@@ -33,3 +30,8 @@ export interface ResponderRecord {
   profile: ResponderProfile;
   skills: string[];
 }
+
+export type ManageableRole =
+  | 'CITIZEN'
+  | 'RESPONDER'
+  | 'DISPATCHER';

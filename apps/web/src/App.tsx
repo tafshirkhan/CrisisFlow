@@ -21,6 +21,9 @@ import CitizenTrackingPage from './features/incidents/pages/CitizenTrackingPage'
 import LoginPage from './features/auth/pages/LoginPage';
 import RegisterPage from './features/auth/pages/RegisterPage';
 import AssignmentForm from './features/assignments/components/AssignmentForm';
+import UserManagementPage from './features/admin/pages/UserManagementPage';
+import ReportsPage from './features/reports/pages/ReportsPage';
+import AllIncidentsPage from './features/incidents/pages/AllIncidentsPage';
 
 function Dashboard() {
   const { user } = useAuth();
@@ -69,7 +72,13 @@ function Dashboard() {
         <CitizenTrackingPage />
       ) : activeMenu === 'Assign Responder' && role === 'Dispatcher' ? (
         <AssignmentForm/>
-      ): (
+      ) : activeMenu === 'User Management' && role === 'Administrator' ? (
+        <UserManagementPage/>
+      ) : activeMenu === 'Reports & Analytics' && role === 'Administrator' ? (
+          <ReportsPage />
+      ) : activeMenu === 'All Incidents' && (role === 'Administrator' || role === 'Dispatcher') ? (
+          <AllIncidentsPage />
+      ) : (
         <DashboardPage
           role={role}
           onMenuSelect={(menu) => {

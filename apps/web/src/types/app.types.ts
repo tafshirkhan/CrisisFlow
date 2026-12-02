@@ -11,7 +11,7 @@ export interface Incident {
   reference: string;
   title: string;
   location: string;
-  priority: 'Critical' | 'High' | 'Medium';
+  priority: 'Critical' | 'High' | 'Medium' | 'Low';
   status: 'Reported' | 'Under Review' | 'Dispatched' | 'Resolved';
   time: string;
   type: 'Fire' | 'Road Accident' | 'Medical' | 'Flood';

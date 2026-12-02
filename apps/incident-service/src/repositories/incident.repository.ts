@@ -441,3 +441,82 @@ export const listIncidentStatusHistory = async (
   return result.rows;
 };
 
+
+//For dashboard statistics data
+export const getDashboardStats = async () => {
+  const query = `
+    SELECT
+      COUNT(*)::INT AS total_incidents,
+
+      COUNT(*) FILTER (
+        WHERE status IN (
+          'REPORTED',
+          'RECEIVED',
+          'UNDER_REVIEW',
+          'VERIFIED',
+          'PRIORITISED'
+        )
+      )::INT AS awaiting_response,
+
+      COUNT(*) FILTER (
+        WHERE priority = 'CRITICAL'
+          AND status NOT IN (
+            'RESOLVED',
+            'CLOSED',
+            'REJECTED',
+            'CANCELLED',
+            'DUPLICATE'
+          )
+      )::INT AS critical_incidents,
+
+      COUNT(*) FILTER (
+        WHERE status IN ('REPORTED', 'RECEIVED')
+      )::INT AS reported,
+
+      COUNT(*) FILTER (
+        WHERE status IN (
+          'UNDER_REVIEW',
+          'VERIFIED',
+          'PRIORITISED'
+        )
+      )::INT AS under_review,
+
+      COUNT(*) FILTER (
+        WHERE status IN ('DISPATCHING', 'ASSIGNED')
+      )::INT AS dispatched,
+
+      COUNT(*) FILTER (
+        WHERE status IN ('RESOLVED', 'CLOSED')
+      )::INT AS resolved
+
+    FROM incidents;
+  `;
+
+  const result = await pool.query(query);
+
+  return result.rows[0];
+};
+
+
+//counts incidents that transitioned to RESOLVED during today's Dublin
+export const getResolvedTodayCount = async (): Promise<number> => {
+  const query = `
+    SELECT COUNT(*)::INT AS resolved_today
+    FROM incident_status_history
+    WHERE new_status = 'RESOLVED'
+      AND changed_at >= (
+        date_trunc('day', NOW() AT TIME ZONE 'Europe/Dublin')
+        AT TIME ZONE 'Europe/Dublin'
+      )
+      AND changed_at < (
+        (date_trunc('day', NOW() AT TIME ZONE 'Europe/Dublin') + INTERVAL '1 day')
+        AT TIME ZONE 'Europe/Dublin'
+      );
+  `;
+
+  const result = await pool.query<{ resolved_today: number }>(query);
+
+  return result.rows[0].resolved_today;
+};
+
+

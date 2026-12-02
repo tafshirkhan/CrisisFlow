@@ -12,6 +12,8 @@ import {
   updateIncidentStatus as updateIncidentStatusRecord,
   listIncidentStatusHistory as listIncidentStatusHistoryRecords,
   findIncidentByIdForReporter as findIncidentByIdForReporters,
+  getDashboardStats as getDashboardStatsRecord,
+  getResolvedTodayCount as getResolvedTodayCountRecord,
 } from '../repositories/incident.repository.js';
 
 import { INCIDENT_STATUS_TRANSITIONS } from '../constants/incident-transitions.constants.js';
@@ -126,4 +128,26 @@ export const getIncidentStatusHistory = async (
   incidentId: string,
 ) => {
   return listIncidentStatusHistoryRecords(incidentId);
+};
+
+
+export const getDashboardStats = async () => {
+  const [stats, resolvedToday] = await Promise.all([
+    //Both database queries are independent, so they can execute concurrently rather than waiting for one another.
+    getDashboardStatsRecord(),
+    getResolvedTodayCountRecord(),
+  ]);
+
+  return {
+    totalIncidents: stats.total_incidents,
+    awaitingResponse: stats.awaiting_response,
+    criticalIncidents: stats.critical_incidents,
+    resolvedToday,
+    responseOverview: {
+      reported: stats.reported,
+      underReview: stats.under_review,
+      dispatched: stats.dispatched,
+      resolved: stats.resolved,
+    },
+  };
 };

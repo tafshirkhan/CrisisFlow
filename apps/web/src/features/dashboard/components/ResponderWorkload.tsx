@@ -21,12 +21,25 @@ const statusStyles: Record<string, string> = {
 
 import { Activity, Users, RefreshCw } from 'lucide-react';
 
-import { useResponderWorkload } from '../hooks/useResponderWorkload';
+import type { ResponderWorkloadResponse } from '../types/responderWorkload.types';
 import { useState } from 'react';
 import { X, MapPin, ClipboardList } from 'lucide-react';
 import { useResponderAssignments } from '../hooks/useResponderAssignments';
 
-export default function ResponderWorkload() {
+
+interface ResponderWorkloadProps {
+  data: ResponderWorkloadResponse | null;
+  loading: boolean;
+  error: string | null;
+  refetch: () => Promise<void>;
+}
+
+export default function ResponderWorkload({
+  data,
+  loading,
+  error,
+  refetch,
+}: ResponderWorkloadProps) {
   const [selectedResponder, setSelectedResponder] =
   useState<{
     id: string;
@@ -59,8 +72,6 @@ const closeDetails = () => {
 };
 
 
-
-  const { data, loading, error, refetch } = useResponderWorkload();
 
   const totalAssignments =
     data?.responders.reduce(

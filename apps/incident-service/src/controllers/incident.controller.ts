@@ -12,6 +12,7 @@ import {
   IncidentStatusConflictError,
   getIncidentStatusHistory,
   getIncidentByIdForReporter,
+  getDashboardStats
 } from '../services/incident.service.js';
 
 import type {
@@ -317,4 +318,26 @@ export const getIncidentStatusHistoryHandler = async (
     });
   }
 };
+
+
+export const getDashboardStatsHandler = async (
+  request: FastifyRequest,
+  reply: FastifyReply,
+) => {
+  try {
+    const stats = await getDashboardStats();
+
+    return reply.code(200).send({
+      message: 'Dashboard statistics retrieved successfully',
+      data: stats,
+    });
+  } catch (error) {
+    request.log.error(error, 'Failed to retrieve dashboard statistics');
+
+    return reply.code(500).send({
+      message: 'Unable to retrieve dashboard statistics',
+    });
+  }
+};
+
 

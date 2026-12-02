@@ -99,6 +99,7 @@ export const priorityStyles: Record<Incident['priority'], string> = {
   Critical: 'bg-red-50 text-red-700 ring-red-200',
   High: 'bg-orange-50 text-orange-700 ring-orange-200',
   Medium: 'bg-amber-50 text-amber-700 ring-amber-200',
+  Low: 'bg-green-100 text-green-700',
 };
 
 export const statusStyles: Record<Incident['status'], string> = {

@@ -15,6 +15,7 @@ import {
   cancelIncidentHandler,
   getIncidentByReferenceNumberHandler,
   getIncidentStatusHistoryHandler,
+  getDashboardStatsHandler
 } from '../controllers/incident.controller.js';
 import {
   uploadIncidentAttachmentHandler,
@@ -29,11 +30,21 @@ import {
   listIncidentsValidationQuerySchema,
   incidentReferenceValidationParamsSchema,
 } from '../validation-schemas/incident-validation.schema.js';
+import { authorize } from '../services/authorize.js';
 
 export const incidentRoutes = async (
   app: FastifyInstance,
 ): Promise<void> => {
 
+  // Administrator and Dispatcher dashboard statistics
+  app.get(
+    '/dashboard-stats',
+    {
+      preHandler: authorize('ADMIN', 'DISPATCHER'),
+    },
+    getDashboardStatsHandler,
+  );
+  
   // List all attachments belonging to an incident
   app.get<{ Params: { id: string } }>(
     '/:id/attachments',
@@ -84,86 +95,86 @@ export const incidentRoutes = async (
     uploadIncidentAttachmentHandler,
   );
 
-//Status Update
-app.patch<{ Params: { id: string }; Body: UpdateIncidentStatusBody }>(
-    '/:id/status',
-    {
-      preHandler: authenticate,
-      schema: {
-        params: incidentIdValidationParamsSchema,
-        body: updateIncidentValidationStatusBodySchema,
+  //Status Update
+  app.patch<{ Params: { id: string }; Body: UpdateIncidentStatusBody }>(
+      '/:id/status',
+      {
+        preHandler: authenticate,
+        schema: {
+          params: incidentIdValidationParamsSchema,
+          body: updateIncidentValidationStatusBodySchema,
+        },
       },
-    },
-    updateIncidentStatusHandler,
-);
-
- //Cancel 
- app.post<{ Params: { id: string } }>(
-  '/:id/cancel',
-  {
-    preHandler: authenticate,
-    schema:{
-      params: incidentIdValidationParamsSchema,
-    },
-  },
-  cancelIncidentHandler,
- );
-
- 
-app.get<{ Params: { id: string } }>(
-  '/:id/status-history',
-  {
-    preHandler: authenticate,
-    schema: {
-      params: incidentIdValidationParamsSchema,
-    },
-  },
-  getIncidentStatusHistoryHandler,
-);
-
-
-app.get<{ Params: { id: string } }>(
-  '/:id',
-  {
-    preHandler: authenticate,
-    schema: {
-        params: incidentIdValidationParamsSchema,
-    },
-    },
-    getIncidentByIdHandler,
-);
-
-//Get by reference number
-app.get<{ Params: { referenceNumber: string } }>(
-    '/reference/:referenceNumber',
-    {
-      preHandler: authenticate,
-      schema: {
-        params: incidentReferenceValidationParamsSchema,
-      },
-    },
-    getIncidentByReferenceNumberHandler,
-);
- 
-app.get<{ Querystring: ListIncidentsQuery }>(
-    '/',
-    {
-      preHandler: authenticate,
-      schema: {
-        querystring: listIncidentsValidationQuerySchema,
-      },
-    },
-    listIncidentsHandler,
-);
-  
-app.post<{Body: CreateIncidentBody}>(
-    '/',
-    {
-      preHandler: authenticate,
-      schema: {
-        body: createIncidentValidationBodySchema,
-      },
-    },
-    createIncidentHandler,
+      updateIncidentStatusHandler,
   );
-};
+
+  //Cancel 
+  app.post<{ Params: { id: string } }>(
+    '/:id/cancel',
+    {
+      preHandler: authenticate,
+      schema:{
+        params: incidentIdValidationParamsSchema,
+      },
+    },
+    cancelIncidentHandler,
+  );
+
+  
+  app.get<{ Params: { id: string } }>(
+    '/:id/status-history',
+    {
+      preHandler: authenticate,
+      schema: {
+        params: incidentIdValidationParamsSchema,
+      },
+    },
+    getIncidentStatusHistoryHandler,
+  );
+
+
+  app.get<{ Params: { id: string } }>(
+    '/:id',
+    {
+      preHandler: authenticate,
+      schema: {
+          params: incidentIdValidationParamsSchema,
+      },
+      },
+      getIncidentByIdHandler,
+  );
+
+  //Get by reference number
+  app.get<{ Params: { referenceNumber: string } }>(
+      '/reference/:referenceNumber',
+      {
+        preHandler: authenticate,
+        schema: {
+          params: incidentReferenceValidationParamsSchema,
+        },
+      },
+      getIncidentByReferenceNumberHandler,
+  );
+  
+  app.get<{ Querystring: ListIncidentsQuery }>(
+      '/',
+      {
+        preHandler: authenticate,
+        schema: {
+          querystring: listIncidentsValidationQuerySchema,
+        },
+      },
+      listIncidentsHandler,
+  );
+    
+  app.post<{Body: CreateIncidentBody}>(
+      '/',
+      {
+        preHandler: authenticate,
+        schema: {
+          body: createIncidentValidationBodySchema,
+        },
+      },
+      createIncidentHandler,
+    );
+  };

@@ -7,6 +7,8 @@ import {
 
 //import { roleOptions } from '../constants/navigation';
 import type { NavigationItem, Role } from '../types/app.types';
+import { useEffect, useState } from 'react';
+import { getIncidents, INCIDENTS_CHANGED_EVENT, } from '../features/incidents/api/incidentApi';
 
 interface SidebarProps {
   role: Role;
@@ -25,6 +27,37 @@ export default function Sidebar({
   onClose,
 }: SidebarProps) {
   const navigate = useNavigate();
+
+  const [incidentCount, setIncidentCount] = useState<number | null>(null);
+
+  useEffect(() => {
+  const fetchIncidentCount = async () => {
+    try {
+      const response = await getIncidents({
+        limit: 1,
+        offset: 0,
+      });
+
+      setIncidentCount(response.pagination.total);
+    } catch (error) {
+      console.error('Failed to fetch incident count:', error);
+    }
+  };
+
+  fetchIncidentCount();
+
+  window.addEventListener(
+    INCIDENTS_CHANGED_EVENT,
+    fetchIncidentCount,
+  );
+
+  return () => {
+    window.removeEventListener(
+      INCIDENTS_CHANGED_EVENT,
+      fetchIncidentCount,
+    );
+  };
+}, []);
 
   return (
     <aside
@@ -91,9 +124,9 @@ export default function Sidebar({
               <Icon size={19} />
               <span>{item.label}</span>
 
-              {item.label === 'All Incidents' && (
+              {item.label === 'All Incidents' && incidentCount !== null && (
                 <span className="ml-auto rounded-md bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">
-                  18
+                  {incidentCount}
                 </span>
               )}
             </button>

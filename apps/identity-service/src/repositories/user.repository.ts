@@ -4,6 +4,7 @@ import type {
   CreateUserInput,
   ResponderRecord,
   UserRecord,
+  ManageableRole ,
 } from '../types/user.types.js';
 
 
@@ -89,3 +90,106 @@ export async function findActiveResponders(): Promise<ResponderRecord[]> {
 
   return result.rows;
 }
+
+
+export async function findAllUsers() {
+  const result = await pool.query(
+    `SELECT
+        id,
+        full_name,
+        email,
+        role,
+        is_active,
+        created_at
+     FROM users
+     ORDER BY created_at DESC`,
+  );
+
+  return result.rows;
+}
+
+//For promotion users
+export async function updateUserRole(
+  userId: string,
+  newRole: ManageableRole,
+): Promise<void> {
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    // Lock the user record during the role change.
+    const existingUser = await client.query<{
+      id: string;
+      role: string;
+      is_active: boolean;
+    }>(
+      `SELECT id, role, is_active
+       FROM users
+       WHERE id = $1
+       FOR UPDATE`,
+      [userId],
+    );
+
+    const user = existingUser.rows[0];
+
+    if (!user) {
+      throw new Error('USER_NOT_FOUND');
+    }
+
+    if (!user.is_active) {
+      throw new Error('USER_INACTIVE');
+    }
+
+    if (user.role === 'ADMIN') {
+      throw new Error('ADMIN_ROLE_PROTECTED');
+    }
+
+    if (user.role === newRole) {
+      throw new Error('ROLE_UNCHANGED');
+    }
+
+    // Update the user's role.
+    await client.query(
+      `UPDATE users
+       SET role = $1
+       WHERE id = $2`,
+      [newRole, userId],
+    );
+
+    if (newRole === 'RESPONDER') {
+      // Create a profile or reactivate an existing profile.
+      await client.query(
+        `INSERT INTO responder_profiles (
+           user_id,
+           is_available
+         )
+         VALUES ($1, FALSE)
+         ON CONFLICT (user_id)
+         DO UPDATE SET is_available = FALSE`,
+        [userId],
+      );
+    } else if (user.role === 'RESPONDER') {
+      // Prevent a former responder from receiving new assignments.
+      // Keep the profile and skills for historical purposes.
+      await client.query(
+        `UPDATE responder_profiles
+         SET is_available = FALSE,
+             updated_at = NOW()
+         WHERE user_id = $1`,
+        [userId],
+      );
+    }
+
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+//ON CONFLICT: Imagine someone was previously a responder and later became a dispatcher.
+//That person is promoted back to responder, their existing profile will be reused rather than causing a duplicate primary-key error
+

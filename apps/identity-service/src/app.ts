@@ -5,6 +5,7 @@ import jwt from '@fastify/jwt';
 import { authRoutes } from './routes/auth.routes.js';
 import { internalRoutes } from './routes/internal.routes.js';
 import { createHash } from 'node:crypto';
+import { adminRoutes } from './routes/admin.routes.js';
 
 export const buildApp = () => {
   const app = Fastify({
@@ -26,11 +27,22 @@ export const buildApp = () => {
     );
   }
 
+  //CORS was relying on the default HTTP method configuration
+  // app.register(cors, {
+  //   origin: [
+  //     'http://localhost:5173',
+  //     'http://127.0.0.1:5173',
+  //   ],
+  // });
+
+  //This CORS we explicitily setup origin, methods, allowedHeaders
   app.register(cors, {
-    origin: [
-      'http://localhost:5173',
-      'http://127.0.0.1:5173',
-    ],
+  origin: [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+  ],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], //OPTIONS — Browser CORS preflight requests.
+    allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
   app.register(jwt, {
@@ -46,6 +58,10 @@ export const buildApp = () => {
   
   app.register(internalRoutes, {
     prefix: '/api/v1/internal',
+  });
+
+  app.register(adminRoutes, {
+    prefix: '/api/v1/admin',
   });
 
   app.get('/health', async () => ({
