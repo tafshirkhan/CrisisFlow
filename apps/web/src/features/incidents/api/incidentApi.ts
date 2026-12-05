@@ -4,6 +4,7 @@ import type {
   CreateIncidentRequest,
   CreateIncidentResponse,
   CreatedIncident,
+  IncidentStatus,
   IncidentAttachment,
   ListIncidentAttachmentsResponse,
   GetIncidentByReferenceResponse,
@@ -120,6 +121,22 @@ export async function cancelIncident(
   notifyIncidentsChanged();
 }
 
+export async function updateIncidentStatus(
+  incidentId: string,
+  status: IncidentStatus,
+): Promise<CreatedIncident> {
+  const response = await api.patch<{
+    message: string;
+    data: CreatedIncident;
+  }>(
+    `/incidents/${encodeURIComponent(incidentId)}/status`,
+    { status },
+  );
+
+  notifyIncidentsChanged();
+
+  return response.data.data;
+}
 
 export async function getIncidentStatusHistory(
   incidentId: string,

@@ -26,9 +26,7 @@ export interface ResponderAssignment {
   status: string;
   assigned_at: string;
   completed_at: string | null;
-  incident: {
-    data: ResponderIncident;
-  };
+  incident: ResponderIncident | null;
 }
 
 export interface ResponderAssignmentsResponse {

@@ -6,6 +6,8 @@ import IncidentTable from '../components/IncidentTable';
 import { getIncidents } from '../api/incidentApi';
 import type { CreatedIncident } from '../types/incidentApi.types';
 import type { Incident } from '../../../types/app.types';
+import IncidentHistoryTimeline from '../components/IncidentHistoryTimeline';
+import UpdateIncidentStatusModal from '../components/UpdateIncidentStatusModal';
 
 import {
   priorityStyles,
@@ -16,6 +18,7 @@ export default function AllIncidentsPage() {
   const pageSize = 10;
 
   const [incidents, setIncidents] = useState<CreatedIncident[]>([]);
+  const [selectedIncident, setSelectedIncident] = useState<CreatedIncident | null>(null);
   const [search, setSearch] = useState('');
   const [priority, setPriority] = useState<Incident['priority'] | 'All'>('All');
   const [status, setStatus] = useState<CreatedIncident['status'] | 'All'>('All');
@@ -24,6 +27,7 @@ export default function AllIncidentsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [incidentToUpdate, setIncidentToUpdate] = useState<CreatedIncident | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,6 +80,7 @@ export default function AllIncidentsPage() {
   });
 
   return (
+    <>
     <section className="space-y-6">
       <div>
         <h2 className="text-xl font-bold text-slate-900">
@@ -178,6 +183,8 @@ export default function AllIncidentsPage() {
             incidents={visibleIncidents}
             priorityStyles={priorityStyles}
             statusStyles={statusStyles}
+            onViewHistory={(incident) => setSelectedIncident(incident)}
+            onUpdateStatus={(incident) => setIncidentToUpdate(incident)}
           />
         )}
 
@@ -216,5 +223,31 @@ export default function AllIncidentsPage() {
         </div>
       </div>
     </section>
+    {selectedIncident && (
+      <IncidentHistoryTimeline
+        incidentId={selectedIncident.id}
+        referenceNumber={selectedIncident.reference_number}
+        onClose={() => setSelectedIncident(null)}
+      />
+    )}
+
+    {incidentToUpdate && (
+      <UpdateIncidentStatusModal
+        incident={incidentToUpdate}
+        onClose={() => setIncidentToUpdate(null)}
+        onUpdated={(updatedIncident) => {
+          setIncidents((current) =>
+            current.map((incident) =>
+              incident.id === updatedIncident.id
+                ? updatedIncident
+                : incident,
+            ),
+          );
+
+          setIncidentToUpdate(null);
+        }}
+      />
+    )}
+  </>
   );
 }

@@ -6,6 +6,7 @@ import { authRoutes } from './routes/auth.routes.js';
 import { internalRoutes } from './routes/internal.routes.js';
 import { createHash } from 'node:crypto';
 import { adminRoutes } from './routes/admin.routes.js';
+import { responderRoutes } from './routes/responder.routes.js';
 
 export const buildApp = () => {
   const app = Fastify({
@@ -62,6 +63,10 @@ export const buildApp = () => {
 
   app.register(adminRoutes, {
     prefix: '/api/v1/admin',
+  });
+
+  app.register(responderRoutes, {
+    prefix: '/api/v1/responders',
   });
 
   app.get('/health', async () => ({

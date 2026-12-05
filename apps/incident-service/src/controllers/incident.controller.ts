@@ -1,5 +1,6 @@
 
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { sendAuditEvent } from '../services/audit-client.service.js';
 
 import {
   createIncident,
@@ -31,6 +32,22 @@ export const createIncidentHandler = async (
       ...request.body,
       reporterId: request.user.sub,
       reportedBy: undefined,
+    });
+
+    //FOR AUDIT LOG
+    await sendAuditEvent({
+      actorId: request.user.sub,
+      actorRole: request.user.role,
+      action: 'INCIDENT_CREATED',
+      entityType: 'INCIDENT',
+      entityId: incident.id,
+      description: `Incident ${incident.reference_number} created`,
+      newValues: {
+        referenceNumber: incident.reference_number,
+        status: incident.status,
+        priority: incident.priority,
+      },
+      userAgent: request.headers['user-agent'],
     });
 
     return reply.code(201).send({
@@ -164,10 +181,31 @@ export const updateIncidentStatusHandler = async (
         message: 'You do not have permission to update incident status.',
       });
     }
+    const currentStatus = (
+      await getIncidentById(request.params.id)
+    )?.status;
+
     const incident = await updateIncidentStatus(
       request.params.id,
       request.body.status,
     );
+
+    //FOR AUDIT LOG
+    await sendAuditEvent({
+      actorId: request.user.sub,
+      actorRole: request.user.role,
+      action: 'INCIDENT_STATUS_UPDATED',
+      entityType: 'INCIDENT',
+      entityId: incident.id,
+      description: `Incident status changed from ${currentStatus} to ${incident.status}`,
+      oldValues: {
+        status: currentStatus,
+      },
+      newValues: {
+        status: incident.status,
+      },
+      userAgent: request.headers['user-agent'],
+    });
 
     return reply.code(200).send({
       message: 'Incident status updated successfully',
@@ -239,10 +277,33 @@ export const cancelIncidentHandler = async (
       }
     }
 
+    const currentStatus = (
+      await getIncidentById(request.params.id)
+    )?.status;
+
     const incident = await updateIncidentStatus(
       request.params.id,
       'CANCELLED',
     );
+
+    // FOR AUDIT LOG
+    if (currentStatus !== 'CANCELLED') {
+      await sendAuditEvent({
+        actorId: request.user.sub,
+        actorRole: request.user.role,
+        action: 'INCIDENT_CANCELLED',
+        entityType: 'INCIDENT',
+        entityId: incident.id,
+        description: `Incident cancelled by ${request.user.role}. Status changed from ${currentStatus} to CANCELLED`,
+        oldValues: {
+          status: currentStatus,
+        },
+        newValues: {
+          status: 'CANCELLED',
+        },
+        userAgent: request.headers['user-agent'],
+      });
+    }
 
     return reply.code(200).send({
       message: 'Incident cancelled successfully',

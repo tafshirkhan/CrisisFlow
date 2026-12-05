@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { authorize } from '../services/authorize.js';
 import {
   getAllUsers,
+  getUsersByIds,
   changeUserRole,
 } from '../services/admin.service.js';
 import type { ManageableRole } from '../types/user.types.js';
@@ -103,6 +104,45 @@ export async function adminRoutes(app: FastifyInstance) {
               message: 'Failed to update user role.',
             });
         }
+      }
+    },
+  );
+
+  // Get selected user names for displaying incident audit history.
+  app.post<{
+    Body: { userIds: string[] };
+  }>(
+    '/users/lookup',
+    {
+      preHandler: [authorize('ADMIN', 'DISPATCHER')],
+    },
+    async (request, reply) => {
+      const { userIds } = request.body ?? {};
+
+      if (
+        !Array.isArray(userIds) ||
+        !userIds.every(
+          (id) => typeof id === 'string' && id.trim().length > 0,
+        )
+      ) {
+        return reply.code(400).send({
+          message: 'A valid array of user IDs is required.',
+        });
+      }
+
+      try {
+        const users = await getUsersByIds([...new Set(userIds)]);
+
+        return reply.code(200).send({
+          count: users.length,
+          users,
+        });
+      } catch (error) {
+        app.log.error(error, 'Failed to retrieve user names');
+
+        return reply.code(500).send({
+          message: 'Failed to retrieve user names.',
+        });
       }
     },
   );

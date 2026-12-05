@@ -257,7 +257,7 @@ const closeDetails = () => {
             ) : assignmentData?.assignments.length ? (
                 <div className="space-y-4">
                 {assignmentData.assignments.map((assignment) => {
-                    const incident = assignment.incident?.data;
+                    const incident = assignment.incident;
 
                     return (
                      

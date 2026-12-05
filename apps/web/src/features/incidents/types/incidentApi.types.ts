@@ -16,7 +16,7 @@ export interface CreatedIncident {
   type: string;
   description: string;
   priority: string;
-  status: string;
+  status: IncidentStatus;
   latitude: number | null;
   longitude: number | null;
   address: string | null;
@@ -78,3 +78,18 @@ export interface ListIncidentsResponse {
     hasMore: boolean;
   };
 }
+
+export type IncidentStatus =
+  | 'REPORTED'
+  | 'RECEIVED'
+  | 'UNDER_REVIEW'
+  | 'VERIFIED'
+  | 'PRIORITISED'
+  | 'DISPATCHING'
+  | 'ASSIGNED'
+  | 'DISPATCHED'
+  | 'RESOLVED'
+  | 'CLOSED'
+  | 'REJECTED'
+  | 'CANCELLED'
+  | 'DUPLICATE';

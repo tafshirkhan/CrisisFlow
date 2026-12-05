@@ -34,6 +34,8 @@ export const buildApp = () => {
       'http://localhost:5173',
       'http://127.0.0.1:5173',
     ],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], //OPTIONS — Browser CORS preflight requests.
+    allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
   // Verify JWT tokens issued by the Identity Service.

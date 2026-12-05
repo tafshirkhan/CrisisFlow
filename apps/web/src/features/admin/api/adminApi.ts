@@ -43,3 +43,19 @@ export async function updateUserRole(
 
   return response.data;
 }
+
+export interface UserNameLookup {
+  id: string;
+  full_name: string;
+}
+
+export async function getUsersByIds(
+  userIds: string[],
+): Promise<UserNameLookup[]> {
+  const response = await api.post<{
+    count: number;
+    users: UserNameLookup[];
+  }>('/admin/users/lookup', { userIds });
+
+  return response.data.users;
+}

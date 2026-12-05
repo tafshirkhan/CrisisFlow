@@ -108,6 +108,27 @@ export async function findAllUsers() {
   return result.rows;
 }
 
+// Retrieve only user IDs and names for displaying audit history.
+export async function findUsersByIds(
+  userIds: string[],
+): Promise<{ id: string; full_name: string }[]> {
+  if (userIds.length === 0) {
+    return [];
+  }
+
+  const result = await pool.query<{
+    id: string;
+    full_name: string;
+  }>(
+    `SELECT id, full_name
+     FROM users
+     WHERE id::text = ANY($1::text[])`,
+    [userIds],
+  );
+
+  return result.rows;
+}
+
 //For promotion users
 export async function updateUserRole(
   userId: string,
@@ -193,3 +214,43 @@ export async function updateUserRole(
 //ON CONFLICT: Imagine someone was previously a responder and later became a dispatcher.
 //That person is promoted back to responder, their existing profile will be reused rather than causing a duplicate primary-key error
 
+
+
+//Both verify that the account is active and still has the RESPONDER role.//
+// retrieves the responder's current availability.
+export async function findResponderAvailability(
+  userId: string,
+): Promise<boolean | undefined> {
+  const result = await pool.query<{ is_available: boolean }>(
+    `SELECT rp.is_available
+     FROM responder_profiles rp
+     INNER JOIN users u ON u.id = rp.user_id
+     WHERE rp.user_id = $1
+       AND u.role = 'RESPONDER'
+       AND u.is_active = TRUE`,
+    [userId],
+  );
+
+  return result.rows[0]?.is_available;
+}
+
+//updates availability in PostgreSQL.
+export async function updateResponderAvailability(
+  userId: string,
+  isAvailable: boolean,
+): Promise<boolean | undefined> {
+  const result = await pool.query<{ is_available: boolean }>(
+    `UPDATE responder_profiles rp
+     SET is_available = $2,
+         updated_at = NOW()
+     FROM users u
+     WHERE rp.user_id = $1
+       AND u.id = rp.user_id
+       AND u.role = 'RESPONDER'
+       AND u.is_active = TRUE
+     RETURNING rp.is_available`,
+    [userId, isAvailable],
+  );
+
+  return result.rows[0]?.is_available;
+}

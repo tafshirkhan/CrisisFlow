@@ -1,6 +1,5 @@
-
 import { useEffect, useState } from 'react';
-import { MapPin, Paperclip, ExternalLink } from 'lucide-react';
+import { MapPin, Paperclip, ExternalLink,History,RefreshCw  } from 'lucide-react';
 import { toast } from 'sonner';
 import type { CreatedIncident, IncidentAttachment } from '../types/incidentApi.types';
 import {
@@ -12,6 +11,8 @@ interface IncidentTableProps {
   incidents: CreatedIncident[];
   priorityStyles: Record<string, string>;
   statusStyles: Record<string, string>;
+  onViewHistory?: (incident: CreatedIncident) => void;
+  onUpdateStatus?: (incident: CreatedIncident) => void;
 }
 
 function formatStatus(status: string): string {
@@ -57,6 +58,8 @@ export default function IncidentTable({
   incidents,
   priorityStyles,
   statusStyles,
+  onViewHistory,
+  onUpdateStatus,
 }: IncidentTableProps) {
   const [attachmentsByIncident, setAttachmentsByIncident] = useState<
     Record<string, IncidentAttachment[]>
@@ -152,7 +155,7 @@ export default function IncidentTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[690px] text-left">
+      <table className="w-full min-w-[820px] text-left">
         <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
           <tr>
             <th className="px-6 py-3">Incident</th>
@@ -160,6 +163,9 @@ export default function IncidentTable({
             <th className="px-4 py-3">Status</th>
             <th className="px-4 py-3">Reported</th>
             <th className="px-4 py-3">Evidence</th>
+            {onViewHistory && (
+              <th className="px-4 py-3">Action</th>
+            )}
           </tr>
         </thead>
 
@@ -252,6 +258,34 @@ export default function IncidentTable({
                     </div>
                   )}
                 </td>
+
+                {(onViewHistory || onUpdateStatus) && (
+                  <td className="px-4 py-4">
+                    <div className="flex flex-col items-start gap-2">
+                      {onUpdateStatus && (
+                        <button
+                          type="button"
+                          onClick={() => onUpdateStatus(incident)}
+                          className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-blue-200 px-3 py-2 text-xs font-medium text-blue-700 transition hover:bg-blue-50"
+                        >
+                          <RefreshCw size={14} />
+                          Update Status
+                        </button>
+                      )}
+
+                      {onViewHistory && (
+                        <button
+                          type="button"
+                          onClick={() => onViewHistory(incident)}
+                          className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                        >
+                          <History size={14} />
+                          View History
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                )}
               </tr>
             );
           })}
@@ -259,7 +293,7 @@ export default function IncidentTable({
           {incidents.length === 0 && (
             <tr>
               <td
-                colSpan={5}
+                colSpan={onViewHistory || onUpdateStatus ? 6 : 5}
                 className="px-6 py-12 text-center text-sm text-slate-500"
               >
                 No incidents match your search.

@@ -12,6 +12,7 @@ import ResponderWorkload from '../components/ResponderWorkload';
 
 import { useDashboardStats } from '../hooks/useDashboardStats';
 import { useResponderWorkload } from '../hooks/useResponderWorkload';
+import ResponderAvailability from '../components/ResponderAvailability';
 
 interface DashboardPageProps {
   role: Role;
@@ -144,16 +145,19 @@ export default function DashboardPage({
           </div>
         </section>
       ) : (
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-slate-900">
-            Responder Dashboard
-          </h2>
+        <div className="space-y-6">
+          <ResponderAvailability />
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-lg font-bold text-slate-900">
+                Responder Dashboard
+              </h2>
 
-          <p className="mt-2 text-sm text-slate-600">
-            Your assigned incidents and response updates will be
-            available here.
-          </p>
-        </section>
+              <p className="mt-2 text-sm text-slate-600">
+                Your assigned incidents and response updates will be
+                available here.
+              </p>
+          </section>
+        </div>
       )}
     </>
   );

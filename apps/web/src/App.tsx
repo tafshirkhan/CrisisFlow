@@ -24,6 +24,7 @@ import AssignmentForm from './features/assignments/components/AssignmentForm';
 import UserManagementPage from './features/admin/pages/UserManagementPage';
 import ReportsPage from './features/reports/pages/ReportsPage';
 import AllIncidentsPage from './features/incidents/pages/AllIncidentsPage';
+import AuditLogsPage from './features/admin/pages/AuditLogsPage';
 
 function Dashboard() {
   const { user } = useAuth();
@@ -74,6 +75,8 @@ function Dashboard() {
         <AssignmentForm/>
       ) : activeMenu === 'User Management' && role === 'Administrator' ? (
         <UserManagementPage/>
+      ) : activeMenu === 'Audit Logs' && role === 'Administrator' ? (
+        <AuditLogsPage/>
       ) : activeMenu === 'Reports & Analytics' && role === 'Administrator' ? (
           <ReportsPage />
       ) : activeMenu === 'All Incidents' && (role === 'Administrator' || role === 'Dispatcher') ? (
