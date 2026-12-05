@@ -8,7 +8,9 @@ import { createAssignmentController,
         getResponderWorkloadController,
         getActiveAssignmentsByResponderIdController,
         getIncidentsWithActiveAssignmentsController,
-        getResponderRecommendationsController, } from '../controllers/assignment.controller.js';
+        getResponderRecommendationsController, 
+        getMyActiveAssignmentsController,
+      } from '../controllers/assignment.controller.js';
 
 import { authenticate } from '../services/authenticate.js';
 import { authorize } from '../services/authorize.js';
@@ -82,6 +84,18 @@ export const assignmentRoutes = async (
     },
     getActiveAssignmentsByResponderIdController,
   );
+
+  app.get('/responders/me/active',
+  {
+    preHandler: [
+      authenticate,
+      authorize('RESPONDER'),
+    ],
+  },
+  getMyActiveAssignmentsController,
+);
+
+  
 
   // Retrieve incident IDs that already have active assignments.
   app.get(

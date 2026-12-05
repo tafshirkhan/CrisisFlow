@@ -3,6 +3,7 @@ export interface ResponderWorkload {
   responder_id: string;
   responder_name: string;
   active_assignments: number;
+  is_available: boolean;
 }
 
 export interface ResponderIncident {

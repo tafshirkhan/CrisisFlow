@@ -174,22 +174,32 @@ const closeDetails = () => {
                 className="flex w-full items-center justify-between rounded-lg border border-slate-100 p-3 text-left transition hover:border-blue-200 hover:bg-blue-50/50"
                 >
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
-  <span className="inline-flex items-center rounded-lg bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-700 ring-1 ring-inset ring-blue-200">
-    {responder.responder_name}
-  </span>
+                  <span className="inline-flex items-center rounded-lg bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-700 ring-1 ring-inset ring-blue-200">
+                    {responder.responder_name}
+                  </span>
 
-  {responder.active_assignments === 0 ? (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700 ring-1 ring-inset ring-green-200">
-      <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
-      Available
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-200">
-      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-      Busy
-    </span>
-  )}
-</div>
+                  {!responder.is_available ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 ring-1 ring-inset ring-slate-200">
+                        <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+                        Unavailable
+                      </span>
+                    ) : responder.active_assignments >= 2 ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-700 ring-1 ring-inset ring-orange-200">
+                        <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+                        At Capacity
+                      </span>
+                    ) : responder.active_assignments === 1 ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-yellow-50 px-2.5 py-1 text-xs font-semibold text-yellow-700 ring-1 ring-inset ring-yellow-200">
+                        <span className="h-1.5 w-1.5 rounded-full bg-yellow-500" />
+                        Assigned (1/2)
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700 ring-1 ring-inset ring-green-200">
+                        <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+                        Available (0/2)
+                      </span>
+                    )}
+               </div>
 
                 <span className="ml-3 whitespace-nowrap rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
                     {responder.active_assignments} active

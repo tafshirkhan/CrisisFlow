@@ -288,6 +288,38 @@ export const getActiveAssignmentsByResponderIdController = async (
   }
 };
 
+export const getMyActiveAssignmentsController = async (
+  request: FastifyRequest,
+  reply: FastifyReply,
+) => {
+  const responderId = request.user.sub;
+
+  try {
+    const accessToken =
+      request.headers.authorization?.replace(/^Bearer\s+/i, '') ?? '';
+
+    const assignments = await getActiveAssignmentsByResponderId(
+      responderId,
+      accessToken,
+    );
+
+    return reply.code(200).send({
+      responderId,
+      count: assignments.length,
+      assignments,
+    });
+  } catch (error) {
+    console.error(
+      'Get logged-in responder active assignments failed:',
+      error,
+    );
+
+    return reply.code(500).send({
+      message: 'Unable to retrieve your assignments.',
+    });
+  }
+};
+
 export const getIncidentsWithActiveAssignmentsController = async (
   _request: FastifyRequest,
   reply: FastifyReply,

@@ -1,7 +1,10 @@
 
 import { useState } from 'react';
 
-import { getResponderAssignments } from '../api/responderAssignmentsApi';
+import {
+  getResponderAssignments,
+  getMyActiveAssignments,
+} from '../api/responderAssignmentsApi';
 
 import type {
   ResponderAssignmentsResponse,
@@ -12,6 +15,7 @@ interface UseResponderAssignmentsResult {
   loading: boolean;
   error: string | null;
   fetchAssignments: (responderId: string) => Promise<void>;
+  fetchMyAssignments: () => Promise<void>;
   clearAssignments: () => void;
 }
 
@@ -22,22 +26,37 @@ export function useResponderAssignments(): UseResponderAssignmentsResult {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Dispatcher: load assignments for a selected responder.
   const fetchAssignments = async (responderId: string) => {
     try {
       setLoading(true);
       setError(null);
       setData(null);
 
-      const result =
-        await getResponderAssignments(responderId);
+      const result = await getResponderAssignments(responderId);
 
       setData(result);
     } catch (err) {
       console.error('Failed to fetch responder assignments:', err);
+      setError('Unable to load responder assignments. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-      setError(
-        'Unable to load responder assignments. Please try again.',
-      );
+  // Responder: load assignments belonging to the logged-in user.
+  const fetchMyAssignments = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      setData(null);
+
+      const result = await getMyActiveAssignments();
+
+      setData(result);
+    } catch (err) {
+      console.error('Failed to fetch my assignments:', err);
+      setError('Unable to load your assignments. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -53,10 +72,10 @@ export function useResponderAssignments(): UseResponderAssignmentsResult {
     loading,
     error,
     fetchAssignments,
+    fetchMyAssignments,
     clearAssignments,
   };
 }
-
 
 // data	Selected responder's assignment details
 // loading	Tracks API request progress

@@ -35,6 +35,7 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+//// Dispatcher: retrieve assignments for a selected responder.
 export async function getResponderAssignments(
   responderId: string,
 ): Promise<ResponderAssignmentsResponse> {
@@ -42,6 +43,15 @@ export async function getResponderAssignments(
     await api.get<ResponderAssignmentsResponse>(
       `/assignments/responders/${responderId}/active`
     );
+
+  return response.data;
+}
+
+// Responder: retrieve assignments belonging to the logged-in user.
+export async function getMyActiveAssignments(): Promise<ResponderAssignmentsResponse> {
+  const response = await api.get<ResponderAssignmentsResponse>(
+    '/assignments/responders/me/active',
+  );
 
   return response.data;
 }

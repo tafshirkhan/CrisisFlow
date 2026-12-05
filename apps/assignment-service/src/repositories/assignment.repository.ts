@@ -7,6 +7,7 @@ import type {
   ResponderWorkload,
 } from '../types/assignment.types.js';
 
+const MAX_ACTIVE_ASSIGNMENTS = 2;
 
 //This function inserts an assignment and returns the newly created database record
 export const createAssignment = async (
@@ -32,6 +33,68 @@ export const createAssignment = async (
 
   return result.rows[0];
 };
+
+
+export const createAssignmentWithCapacityCheck = async (
+  input: CreateAssignmentInput,
+): Promise<Assignment> => {
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    // Prevent simultaneous assignments from exceeding the responder limit.
+    await client.query(
+      'SELECT pg_advisory_xact_lock(hashtext($1))',
+      [input.responderId],
+    );
+
+    // Check the responder's current active assignment count.
+    const workloadResult = await client.query<{ count: number }>(
+      `
+        SELECT COUNT(*)::INT AS count
+        FROM assignments
+        WHERE responder_id = $1
+          AND status = 'ACTIVE';
+      `,
+      [input.responderId],
+    );
+
+    const activeAssignments = workloadResult.rows[0].count;
+
+    if (activeAssignments >= MAX_ACTIVE_ASSIGNMENTS) {
+      throw new Error('Responder has reached the maximum active assignment limit.');
+    }
+
+    // Create the assignment when capacity is available.
+    const result = await client.query<Assignment>(
+      `
+        INSERT INTO assignments (
+          incident_id,
+          responder_id,
+          assigned_by
+        )
+        VALUES ($1, $2, $3)
+        RETURNING *;
+      `,
+      [
+        input.incidentId,
+        input.responderId,
+        input.assignedBy,
+      ],
+    );
+
+    await client.query('COMMIT');
+
+    return result.rows[0];
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
 
 //This retrieves one assignment by its ID. It returns null when no matching assignment exists.
 export const findAssignmentById = async (
@@ -108,6 +171,29 @@ export const reassignAssignment = async (
     if (!currentAssignment || currentAssignment.status !== 'ACTIVE') {
       await client.query('ROLLBACK');
       return null;
+    }
+
+    // Lock the new responder to prevent concurrent assignments exceeding the limit.
+    await client.query(
+      'SELECT pg_advisory_xact_lock(hashtext($1))',
+      [input.newResponderId],
+    );
+
+    // Check the new responder's current active assignment count.
+    const workloadResult = await client.query<{ count: number }>(
+      `
+        SELECT COUNT(*)::INT AS count
+        FROM assignments
+        WHERE responder_id = $1
+          AND status = 'ACTIVE';
+      `,
+      [input.newResponderId],
+    );
+
+    const activeAssignments = workloadResult.rows[0].count;
+
+    if (activeAssignments >= MAX_ACTIVE_ASSIGNMENTS) {
+      throw new Error('Responder has reached the maximum active assignment limit.');
     }
 
     await client.query(

@@ -84,8 +84,14 @@ export default function ResponderSelector({
                 {hasSkillMatch ? '✓ Skill match' : 'No skill match'}
               </span>
 
-              <span className="rounded-full bg-green-100 px-2 py-1 text-xs text-green-700">
-                Available
+              <span
+                className={`rounded-full px-2 py-1 text-xs font-medium ${
+                  responder.is_available
+                    ? 'bg-green-100 text-green-700'
+                    : 'bg-red-100 text-red-700'
+                }`}
+              >
+                {responder.is_available ? 'Available' : 'Unavailable'}
               </span>
 
               <span className="rounded-full bg-purple-100 px-2 py-1 text-xs text-purple-700">

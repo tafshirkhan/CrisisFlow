@@ -1,5 +1,5 @@
 import {
-  createAssignment as createAssignmentRecord,
+  createAssignmentWithCapacityCheck,
   findAssignmentsByIncidentId,
   findAssignmentById,
   completeAssignment as completeAssignmentRecord,
@@ -50,7 +50,7 @@ export const createAssignment = async (
     throw new Error('Incident already has an active assignment.');
   }
 
-  return createAssignmentRecord(input);
+  return createAssignmentWithCapacityCheck(input);
 };
 
 export const completeAssignment = async (
@@ -150,7 +150,9 @@ export const getResponderRecommendations = async (
   const responders = await getResponderWorkload();
 
   const availableResponders = responders.filter(
-    (responder) => responder.is_available,
+    responder =>
+    responder.is_available &&
+    responder.active_assignments < 2,
   );
 
   const recommendations = availableResponders.map((responder) => {
