@@ -32,6 +32,12 @@ export const createAssignment = async (
     throw new Error('Incident not found.');
   }
 
+  if (incident.status !== 'DISPATCHING') {
+    throw new Error(
+      'Incident must be in DISPATCHING status before assigning a responder.',
+    );
+  }
+
   const isEligible = await isEligibleResponder(input.responderId);
 
   if (!isEligible) {

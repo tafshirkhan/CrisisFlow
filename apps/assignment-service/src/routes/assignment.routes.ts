@@ -10,6 +10,8 @@ import { createAssignmentController,
         getIncidentsWithActiveAssignmentsController,
         getResponderRecommendationsController, 
         getMyActiveAssignmentsController,
+        verifyActiveAssignmentController,
+        completeActiveAssignmentController,
       } from '../controllers/assignment.controller.js';
 
 import { authenticate } from '../services/authenticate.js';
@@ -147,6 +149,18 @@ export const assignmentRoutes = async (
       ],
     },
     reassignAssignmentController,
+  );
+
+  // Internal endpoint for Incident Service to verify responder assignment ownership.
+  app.get(
+    '/internal/verify-active-assignment',
+    verifyActiveAssignmentController,
+  );
+
+  // Internal endpoint for Incident Service to complete a responder's assignment.
+  app.post(
+    '/internal/complete-active-assignment',
+    completeActiveAssignmentController,
   );
 
 };

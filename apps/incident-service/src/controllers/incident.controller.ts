@@ -21,6 +21,7 @@ import type {
   ListIncidentsQuery,
   UpdateIncidentStatusBody,
 } from '../types/incident.types.js';
+import { verifyActiveAssignment, completeActiveAssignment, } from '../services/assignment-client.service.js';
 
 //POST
 export const createIncidentHandler = async (
@@ -163,7 +164,8 @@ export const getIncidentByReferenceNumberHandler = async (
   }
 };
 
-//PATCH
+
+// PATCH: Update incident status
 export const updateIncidentStatusHandler = async (
   request: FastifyRequest<{
     Params: { id: string };
@@ -172,28 +174,54 @@ export const updateIncidentStatusHandler = async (
   reply: FastifyReply,
 ) => {
   try {
-    // Only dispatchers and admins can update incident status.
-    if (
-      request.user.role !== 'DISPATCHER' &&
-      request.user.role !== 'ADMIN'
-    ) {
+    const { role, sub: userId } = request.user;
+    const requestedStatus = request.body.status;
+
+    // Responders can only resolve incidents assigned to them.
+    if (role === 'RESPONDER') {
+      if (requestedStatus !== 'RESOLVED') {
+        return reply.code(403).send({
+          message: 'Responders can only mark assigned incidents as resolved.',
+        });
+      }
+
+      const isAssigned = await verifyActiveAssignment(
+        request.params.id,
+        userId,
+      );
+
+      if (!isAssigned) {
+        return reply.code(403).send({
+          message: 'You do not have an active assignment for this incident.',
+        });
+      }
+    } else if (role !== 'DISPATCHER' && role !== 'ADMIN') {
       return reply.code(403).send({
         message: 'You do not have permission to update incident status.',
       });
     }
+
     const currentStatus = (
       await getIncidentById(request.params.id)
     )?.status;
 
     const incident = await updateIncidentStatus(
       request.params.id,
-      request.body.status,
+      requestedStatus,
     );
 
-    //FOR AUDIT LOG
+    // Complete the responder's assignment after successful incident resolution.
+    if (role === 'RESPONDER' && requestedStatus === 'RESOLVED') {
+      await completeActiveAssignment(
+        incident.id,
+        userId,
+      );
+    }
+
+    // Audit log
     await sendAuditEvent({
-      actorId: request.user.sub,
-      actorRole: request.user.role,
+      actorId: userId,
+      actorRole: role,
       action: 'INCIDENT_STATUS_UPDATED',
       entityType: 'INCIDENT',
       entityId: incident.id,
@@ -239,6 +267,7 @@ export const updateIncidentStatusHandler = async (
     });
   }
 };
+
 
 //POST: Cancle an incident
 export const cancelIncidentHandler = async (

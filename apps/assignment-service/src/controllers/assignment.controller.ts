@@ -10,7 +10,11 @@ import { createAssignment,
         getIncidentsWithActiveAssignments,
         getResponderRecommendations } from '../services/assignment.service.js';
 import { createAssignmentSchema } from '../validation-schemas/assignment.schema.js';
-import { findAssignmentsByIncidentId, findAssignmentById } from '../repositories/assignment.repository.js';
+import { findAssignmentsByIncidentId, 
+        findAssignmentById,
+        findActiveAssignmentByIncidentAndResponder, 
+        completeActiveAssignmentByIncidentAndResponder,
+        } from '../repositories/assignment.repository.js';
 import { reassignAssignmentSchema } from '../validation-schemas/reassignment.schema.js';
 
 
@@ -47,6 +51,13 @@ export const createAssignmentController = async (
     if (error instanceof Error) {
       if (error.message === 'Incident not found.') {
         return reply.code(404).send({ message: error.message });
+      }
+
+      if ( error.message === 'Incident must be in DISPATCHING status before assigning a responder.'
+      ) {
+        return reply.code(422).send({
+          message: error.message,
+        });
       }
 
       if (
@@ -371,6 +382,117 @@ export const getResponderRecommendationsController = async (
 
     return reply.code(500).send({
       message: 'Unable to retrieve responder recommendations.',
+    });
+  }
+};
+
+// Internal endpoint used by Incident Service to verify assignment ownership.
+export const verifyActiveAssignmentController = async (
+  request: FastifyRequest<{
+    Querystring: {
+      incidentId: string;
+      responderId: string;
+    };
+  }>,
+  reply: FastifyReply,
+) => {
+  const internalApiKey = process.env.INTERNAL_SERVICE_API_KEY;
+  const providedApiKey = request.headers['x-internal-api-key'];
+
+  if (
+    !internalApiKey ||
+    typeof providedApiKey !== 'string' ||
+    providedApiKey !== internalApiKey
+  ) {
+    return reply.code(401).send({
+      message: 'Invalid internal API key.',
+    });
+  }
+
+  const { incidentId, responderId } = request.query;
+
+  if (!incidentId || !responderId) {
+    return reply.code(400).send({
+      message: 'Incident ID and responder ID are required.',
+    });
+  }
+
+  try {
+    const assignment =
+      await findActiveAssignmentByIncidentAndResponder(
+        incidentId,
+        responderId,
+      );
+
+    return reply.code(200).send({
+      isAssigned: Boolean(assignment),
+      assignment: assignment ?? null,
+    });
+  } catch (error) {
+    console.error('Verify active assignment failed:', error);
+
+    return reply.code(500).send({
+      message: 'Unable to verify assignment ownership.',
+    });
+  }
+};
+
+
+/**
+ Internal endpoint used by Incident Service to complete.a responder's active assignment after incident resolution.
+*/
+export const completeActiveAssignmentController = async (
+  request: FastifyRequest<{
+    Body: {
+      incidentId: string;
+      responderId: string;
+    };
+  }>,
+  reply: FastifyReply,
+) => {
+  const internalApiKey = process.env.INTERNAL_SERVICE_API_KEY;
+  const providedApiKey = request.headers['x-internal-api-key'];
+
+  if (
+    !internalApiKey ||
+    typeof providedApiKey !== 'string' ||
+    providedApiKey !== internalApiKey
+  ) {
+    return reply.code(401).send({
+      message: 'Invalid internal API key.',
+    });
+  }
+
+  const { incidentId, responderId } = request.body;
+
+  if (!incidentId || !responderId) {
+    return reply.code(400).send({
+      message: 'Incident ID and responder ID are required.',
+    });
+  }
+
+  try {
+    const assignment =
+      await completeActiveAssignmentByIncidentAndResponder(
+        incidentId,
+        responderId,
+      );
+
+    if (!assignment) {
+      return reply.code(404).send({
+        message: 'No active assignment found for this responder and incident.',
+      });
+    }
+
+    return reply.code(200).send({
+      message: 'Assignment completed successfully.',
+      assignment,
+    });
+  } catch (error) {
+    console.error('Complete active assignment failed:', error);
+
+    return reply.code(500).send({
+      message: 'Unable to complete assignment.',
     });
   }
 };

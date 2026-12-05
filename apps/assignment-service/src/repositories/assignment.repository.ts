@@ -270,6 +270,28 @@ export const findActiveAssignmentsByResponderId = async (
   return result.rows;
 };
 
+// Checks whether a responder owns an active assignment for a specific incident.
+export const findActiveAssignmentByIncidentAndResponder = async (
+  incidentId: string,
+  responderId: string,
+): Promise<Assignment | null> => {
+  const query = `
+    SELECT *
+    FROM assignments
+    WHERE incident_id = $1
+      AND responder_id = $2
+      AND status = 'ACTIVE'
+    LIMIT 1;
+  `;
+
+  const result = await pool.query<Assignment>(
+    query,
+    [incidentId, responderId],
+  );
+
+  return result.rows[0] ?? null;
+};
+
 
 //Retrieves only active assignments.
 //Returns incident IDs. Excludes completed, cancelled and reassigned assignments.
@@ -283,4 +305,30 @@ export const findIncidentIdsWithActiveAssignments = async (): Promise<string[]> 
   const result = await pool.query<{ incident_id: string }>(query);
 
   return result.rows.map((row) => row.incident_id);
+};
+
+
+/**
+ Completes an active assignment for a specific incident and responder.
+ Returns null if no matching active assignment exists.
+*/
+export const completeActiveAssignmentByIncidentAndResponder = async (
+  incidentId: string,
+  responderId: string,
+): Promise<Assignment | null> => {
+  const query = `
+    UPDATE assignments
+    SET status = 'COMPLETED', completed_at = NOW()
+    WHERE incident_id = $1
+      AND responder_id = $2
+      AND status = 'ACTIVE'
+    RETURNING *;
+  `;
+
+  const result = await pool.query<Assignment>(
+    query,
+    [incidentId, responderId],
+  );
+
+  return result.rows[0] ?? null;
 };
