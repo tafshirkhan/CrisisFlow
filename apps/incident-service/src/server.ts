@@ -1,5 +1,5 @@
-import { buildApp } from './app.js';
 import { pool } from './config/database.js';
+import { buildApp } from './app.js';
 
 const app = buildApp();
 

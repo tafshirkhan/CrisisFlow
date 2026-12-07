@@ -8,6 +8,7 @@ import {
 } from '../services/audit.service.js';
 
 import type { CreateAuditLogInput } from '../types/audit.types.js';
+import { verifyResponderAssignment } from '../services/assignment-client.service.js';
 
 interface EntityParams {
   entityType: string;
@@ -57,6 +58,26 @@ export const getEntityAuditHistoryHandler = async (
 ) => {
   try {
     const { entityType, entityId } = request.params;
+
+    // Responders can only access history for their own active incidents.
+    if (request.user.role === 'RESPONDER') {
+      if (entityType.toUpperCase() !== 'INCIDENT') {
+        return reply.code(403).send({
+          message: 'Responders can only access incident history.',
+        });
+      }
+
+      const isAssigned = await verifyResponderAssignment(
+        entityId,
+        request.user.sub,
+      );
+
+      if (!isAssigned) {
+        return reply.code(403).send({
+          message: 'You are not assigned to this incident.',
+        });
+      }
+    }
 
     const auditLogs = await getEntityAuditHistory(
       entityType,

@@ -16,6 +16,10 @@ import { findAssignmentsByIncidentId,
         completeActiveAssignmentByIncidentAndResponder,
         } from '../repositories/assignment.repository.js';
 import { reassignAssignmentSchema } from '../validation-schemas/reassignment.schema.js';
+import { resolutionReportSchema } from '../validation-schemas/resolution-report.schema.js';
+import { createResolutionReport, findAllResolutionReports, } from '../repositories/resolution-report.repository.js';
+import { findIncidentById } from '../services/incident-client.service.js';
+import { findUserDetailsById } from '../services/identity-client.service.js';
 
 
 export const createAssignmentController = async (
@@ -493,6 +497,145 @@ export const completeActiveAssignmentController = async (
 
     return reply.code(500).send({
       message: 'Unable to complete assignment.',
+    });
+  }
+};
+
+
+
+export const submitResolutionReportController = async (
+  request: FastifyRequest<{
+    Params: { assignmentId: string };
+  }>,
+  reply: FastifyReply,
+) => {
+  const { assignmentId } = request.params;
+  const responderId = request.user.sub;
+
+  const parsed = resolutionReportSchema.safeParse(request.body);
+
+  if (!parsed.success) {
+    return reply.code(400).send({
+      message: 'Invalid resolution report.',
+      errors: parsed.error.issues,
+    });
+  }
+
+  try {
+    const accessToken =
+    request.headers.authorization?.replace(/^Bearer\s+/i, '') ?? '';
+
+    const assignment = await findAssignmentById(assignmentId);
+
+    if (
+      !assignment ||
+      assignment.responder_id !== responderId ||
+      assignment.status !== 'ACTIVE'
+    ) {
+      return reply.code(403).send({
+        message: 'You do not have an active assignment for this incident.',
+      });
+    }
+
+    const incident = await findIncidentById(
+      assignment.incident_id,
+      accessToken,
+    );
+
+    if (!incident) {
+      return reply.code(404).send({
+        message: 'Incident not found.',
+      });
+    }
+
+    if (incident.status !== 'DISPATCHED') {
+      return reply.code(409).send({
+        message: 'Resolution reports can only be submitted for DISPATCHED incidents.',
+        currentStatus: incident.status,
+      });
+    }
+
+
+
+    const report = await createResolutionReport(
+      assignmentId,
+      responderId,
+      parsed.data,
+    );
+
+    return reply.code(201).send({
+      message: 'Resolution report submitted successfully.',
+      report,
+    });
+  } catch (error) {
+    console.error('Submit resolution report failed:', error);
+
+    if (error instanceof Error) {
+      if (
+        error.message ===
+        'Assignment not found, not active, or not assigned to this responder.'
+      ) {
+        return reply.code(403).send({
+          message: error.message,
+        });
+      }
+    }
+
+    // PostgreSQL unique violation: report already exists.
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      error.code === '23505'
+    ) {
+      return reply.code(409).send({
+        message: 'A resolution report already exists for this assignment.',
+      });
+    }
+
+    return reply.code(500).send({
+      message: 'Unable to submit resolution report.',
+    });
+  }
+};
+
+export const getResolutionReportsController = async (
+  request: FastifyRequest,
+  reply: FastifyReply,
+) => {
+  try {
+    const reports = await findAllResolutionReports();
+
+    const accessToken =
+      request.headers.authorization?.replace(/^Bearer\s+/i, '') ?? '';
+
+    const enrichedReports = await Promise.all(
+      reports.map(async (report) => {
+        const [responder, incident] = await Promise.all([
+          findUserDetailsById(report.responder_id),
+          findIncidentById(report.incident_id, accessToken),
+        ]);
+
+        return {
+          ...report,
+          responder_name: responder?.full_name ?? 'Unknown Responder',
+          incident_reference_number:
+            incident?.reference_number ?? 'Unknown Incident',
+          incident_type: incident?.type ?? 'Unknown',
+          incident_status: incident?.status ?? 'Unknown',
+        };
+      }),
+    );
+
+    return reply.code(200).send({
+      count: enrichedReports.length,
+      reports: enrichedReports,
+    });
+  } catch (error) {
+    console.error('Get resolution reports failed:', error);
+
+    return reply.code(500).send({
+      message: 'Unable to retrieve resolution reports.',
     });
   }
 };

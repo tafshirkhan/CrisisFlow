@@ -23,8 +23,11 @@ import RegisterPage from './features/auth/pages/RegisterPage';
 import AssignmentForm from './features/assignments/components/AssignmentForm';
 import UserManagementPage from './features/admin/pages/UserManagementPage';
 import ReportsPage from './features/reports/pages/ReportsPage';
+import ResolutionReportsPage from './features/reports/pages/ResolutionReportsPage';
 import AllIncidentsPage from './features/incidents/pages/AllIncidentsPage';
 import AuditLogsPage from './features/admin/pages/AuditLogsPage';
+import AssignedIncidentsPage from './features/dashboard/pages/AssignedIncidentsPage';
+import ResponseUpdatesPage from './features/dashboard/pages/ResponseUpdatesPage';
 
 function Dashboard() {
   const { user } = useAuth();
@@ -79,8 +82,14 @@ function Dashboard() {
         <AuditLogsPage/>
       ) : activeMenu === 'Reports & Analytics' && role === 'Administrator' ? (
           <ReportsPage />
+      ) : activeMenu === 'Resolution Reports' && role === 'Dispatcher' ? (
+        <ResolutionReportsPage />
       ) : activeMenu === 'All Incidents' && (role === 'Administrator' || role === 'Dispatcher') ? (
           <AllIncidentsPage />
+      ) :  activeMenu === 'Assigned Incidents' && role === 'Responder' ? (
+          <AssignedIncidentsPage />
+      ) :  activeMenu === 'Response Updates' && role === 'Responder' ? (
+          <ResponseUpdatesPage />
       ) : (
         <DashboardPage
           role={role}

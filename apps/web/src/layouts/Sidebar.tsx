@@ -104,6 +104,7 @@ export default function Sidebar({
               key={item.label}
               onClick={() => {
                 if(item.label === 'My Dashboard'){
+                  onMenuSelect('My Dashboard');
                   navigate('/');
                 }
                 else if (item.label === 'Report Emergency') {

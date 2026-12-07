@@ -29,7 +29,7 @@ export const roleMenus: Record<Role, NavigationItem[]> = {
     { label: 'Assign Responder', icon: UserPlus },
     { label: 'Live Operations', icon: Radio },
     { label: 'Response Teams', icon: Users },
-    { label: 'Reports', icon: FileText },
+    { label: 'Resolution Reports', icon: FileText },
   ],
   Citizen: [
     { label: 'My Dashboard', icon: LayoutDashboard },

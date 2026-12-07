@@ -28,7 +28,7 @@ export default async function auditRoutes(
             //authenticate verifies the JWT.
             //authorizeRoles checks the user's role.
             authenticate,
-            authorizeRoles('ADMIN', 'DISPATCHER'),
+            authorizeRoles('ADMIN', 'DISPATCHER', 'RESPONDER'),
         ],
     },
     getEntityAuditHistoryHandler,

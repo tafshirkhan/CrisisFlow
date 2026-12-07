@@ -70,6 +70,59 @@ export const internalRoutes: FastifyPluginAsync = async (app) => {
     },
   );
 
+  //This endpoint exposes only the necessary user details and uses the existing internal API-key protection
+  app.get<{ Params: { userId: string } }>('/users/:userId',
+  async (request, reply) => {
+    const configuredKey = process.env.IDENTITY_SERVICE_API_KEY;
+    const providedKey = request.headers['x-internal-api-key'];
+
+    if (!configuredKey) {
+      return reply.code(503).send({
+        message: 'Internal service authentication is not configured.',
+      });
+    }
+
+    if (
+      typeof providedKey !== 'string' ||
+      Buffer.byteLength(providedKey) !== Buffer.byteLength(configuredKey) ||
+      !timingSafeEqual(
+        Buffer.from(providedKey),
+        Buffer.from(configuredKey),
+      )
+    ) {
+      return reply.code(401).send({
+        message: 'Internal service authentication failed.',
+      });
+    }
+
+    const { userId } = request.params;
+
+    try {
+      const user = await findUserById(userId);
+
+      if (!user) {
+        return reply.code(404).send({
+          message: 'User not found.',
+        });
+      }
+
+      return reply.code(200).send({
+        user: {
+          id: user.id,
+          full_name: user.full_name,
+          role: user.role,
+        },
+      });
+    } catch (error) {
+      request.log.error(error, 'Failed to retrieve user details');
+
+      return reply.code(500).send({
+        message: 'Unable to retrieve user details.',
+      });
+    }
+  },
+  );
+
   //This routes reuses the existing internal API-key protection and returns only the active responder list.
   app.get
   (

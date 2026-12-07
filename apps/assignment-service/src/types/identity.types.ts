@@ -20,3 +20,11 @@ export interface ActiveRespondersResponse {
     skills: string[];
   }[];
 }
+
+export interface UserDetailsResponse {
+  user: {
+    id: string;
+    full_name: string;
+    role: string;
+  };
+}

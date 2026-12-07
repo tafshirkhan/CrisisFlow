@@ -11,6 +11,9 @@ import axios from 'axios';
 import type {
   ResponderAssignmentsResponse,
 } from '../types/responderWorkload.types';
+import type {
+  SubmitResolutionReportRequest,
+} from '../types/resolutionReport.types';
 
 const API_BASE_URL =
   import.meta.env.VITE_ASSIGNMENT_API_URL ??
@@ -51,6 +54,19 @@ export async function getResponderAssignments(
 export async function getMyActiveAssignments(): Promise<ResponderAssignmentsResponse> {
   const response = await api.get<ResponderAssignmentsResponse>(
     '/assignments/responders/me/active',
+  );
+
+  return response.data;
+}
+
+
+export async function submitResolutionReport(
+  assignmentId: string,
+  report: SubmitResolutionReportRequest,
+) {
+  const response = await api.post(
+    `/assignments/${assignmentId}/resolution`,
+    report,
   );
 
   return response.data;

@@ -16,6 +16,7 @@ interface IncidentHistoryTimelineProps {
   incidentId: string;
   referenceNumber: string;
   onClose: () => void;
+  enableActorLookup?: boolean;
 }
 
 function formatAction(action: string): string {
@@ -30,6 +31,7 @@ export default function IncidentHistoryTimeline({
   incidentId,
   referenceNumber,
   onClose,
+  enableActorLookup = true,
 }: IncidentHistoryTimelineProps) {
   const [history, setHistory] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
@@ -62,7 +64,7 @@ export default function IncidentHistoryTimeline({
 
     setActorNames({});
 
-    if (actorIds.length > 0) {
+    if (actorIds.length > 0 && enableActorLookup) {
       try {
         const users = await getUsersByIds(actorIds);
 

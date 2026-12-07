@@ -12,6 +12,8 @@ import { createAssignmentController,
         getMyActiveAssignmentsController,
         verifyActiveAssignmentController,
         completeActiveAssignmentController,
+        submitResolutionReportController,
+        getResolutionReportsController,
       } from '../controllers/assignment.controller.js';
 
 import { authenticate } from '../services/authenticate.js';
@@ -88,14 +90,29 @@ export const assignmentRoutes = async (
   );
 
   app.get('/responders/me/active',
-  {
-    preHandler: [
-      authenticate,
-      authorize('RESPONDER'),
-    ],
-  },
-  getMyActiveAssignmentsController,
-);
+    {
+      preHandler: [
+        authenticate,
+        authorize('RESPONDER'),
+      ],
+    }, getMyActiveAssignmentsController, 
+  );
+
+  app.get('/resolution-reports', {
+    preHandler: [authenticate, authorize('DISPATCHER', 'ADMIN')],
+  }, getResolutionReportsController);
+
+  // Submit a resolution report for the responder's own assignment.
+  app.post<{ Params: { assignmentId: string } }>(
+    '/:assignmentId/resolution',
+    {
+      preHandler: [
+        authenticate,
+        authorize('RESPONDER'),
+      ],
+    },
+    submitResolutionReportController,
+  );
 
   
 
