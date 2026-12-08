@@ -3,8 +3,12 @@ import { useEffect } from 'react';
 
 import MyActiveAssignments from '../components/MyActiveAssignments';
 import { useResponderAssignments } from '../hooks/useResponderAssignments';
+import { useSearchParams } from 'react-router-dom';
 
 export default function AssignedIncidentsPage() {
+ const [searchParams] = useSearchParams();
+ const notificationReference = searchParams.get('reference');
+ 
   const {
     data,
     loading,
@@ -33,6 +37,7 @@ export default function AssignedIncidentsPage() {
         loading={loading}
         error={error}
         refetch={fetchMyAssignments}
+        targetReference={notificationReference}
       />
     </div>
   );

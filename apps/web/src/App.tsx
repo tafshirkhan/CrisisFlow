@@ -41,16 +41,36 @@ function Dashboard() {
   const navigate = useNavigate();
   
 
+  // useEffect(() => {
+  //     if (location.pathname === '/citizen/report') {
+  //       setActiveMenu('Report Emergency');
+  //     } else if (location.pathname === '/citizen/reports') {
+  //       setActiveMenu('My Reports');
+  //     } else {
+  //       setActiveMenu(roleMenus[role][0].label);
+  //   }
+  //   setMobileMenuOpen(false);
+  // }, [role, location.pathname]);
+
+  //This allows notification clicks to open the correct role-specific dashboard section while checking that the requested menu is actually available to that role
   useEffect(() => {
-      if (location.pathname === '/citizen/report') {
-        setActiveMenu('Report Emergency');
-      } else if (location.pathname === '/citizen/reports') {
-        setActiveMenu('My Reports');
-      } else {
-        setActiveMenu(roleMenus[role][0].label);
+    const requestedMenu = new URLSearchParams(location.search).get('menu');
+
+    if (location.pathname === '/citizen/report') {
+      setActiveMenu('Report Emergency');
+    } else if (location.pathname === '/citizen/reports') {
+      setActiveMenu('My Reports');
+    } else if (
+      requestedMenu &&
+      roleMenus[role].some((item) => item.label === requestedMenu)
+    ) {
+      setActiveMenu(requestedMenu);
+    } else {
+      setActiveMenu(roleMenus[role][0].label);
     }
+
     setMobileMenuOpen(false);
-  }, [role, location.pathname]);
+  }, [role, location.pathname, location.search]);
 
   const navigation = roleMenus[role];
 

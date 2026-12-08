@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import {
   ClipboardCheck,
   Users,
@@ -12,14 +12,45 @@ import {
 
 import { useResolutionReports } from '../hooks/useResolutionReports';
 import type { ResolutionReport } from '../types/resolutionReports.types.js';
+import { useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
 
 export default function ResolutionReportsPage() {
-  const { reports, loading, error, refreshReports } =
-    useResolutionReports();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const assignmentId = searchParams.get('assignmentId');
+
+  const { reports, loading, error, refreshReports } = useResolutionReports();
 
   const [search, setSearch] = useState('');
   const [selectedOutcome, setSelectedOutcome] = useState<'ALL' | 'RESOLVED' | 'PARTIALLY_RESOLVED' | 'UNABLE_TO_RESOLVE'>('ALL');
+
   const [selectedReport, setSelectedReport] = useState<ResolutionReport | null>(null);
+
+  useEffect(() => {
+    if (!assignmentId || loading) return;
+
+    const matchingReport = reports.find(
+        (report) => report.assignment_id === assignmentId,
+    );
+
+    if (matchingReport) {
+        setSelectedReport(matchingReport);
+    } else {
+        toast.error('No resolution report was found for this assignment.');
+    }
+
+    // Remove the notification parameters so refresh does not reopen the modal.
+    setSearchParams(
+        (current) => {
+        const next = new URLSearchParams(current);
+        next.delete('assignmentId');
+        next.delete('reference');
+        return next;
+        },
+        { replace: true },
+    );
+  }, [assignmentId, loading, reports, setSearchParams]);
+  
 
   const stats = useMemo(() => ({
     total: reports.length,

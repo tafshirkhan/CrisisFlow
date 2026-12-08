@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Search, RefreshCw } from 'lucide-react';
 
 import IncidentTable from '../components/IncidentTable';
-import { getIncidents } from '../api/incidentApi';
+import { getIncidents, getIncidentByReferenceNumber, } from '../api/incidentApi';
 import type { CreatedIncident } from '../types/incidentApi.types';
 import type { Incident } from '../../../types/app.types';
 import IncidentHistoryTimeline from '../components/IncidentHistoryTimeline';
@@ -13,12 +13,17 @@ import {
   priorityStyles,
   statusStyles,
 } from '../../../constants/dashboard';
+import { useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
 
 export default function AllIncidentsPage() {
   const pageSize = 10;
+  const [searchParams, setSearchParams] = useSearchParams();
+  
 
   const [incidents, setIncidents] = useState<CreatedIncident[]>([]);
   const [selectedIncident, setSelectedIncident] = useState<CreatedIncident | null>(null);
+  const [focusedIncident, setFocusedIncident] = useState<CreatedIncident | null>(null);
   const [search, setSearch] = useState('');
   const [priority, setPriority] = useState<Incident['priority'] | 'All'>('All');
   const [status, setStatus] = useState<CreatedIncident['status'] | 'All'>('All');
@@ -68,6 +73,61 @@ export default function AllIncidentsPage() {
     };
   }, [page, priority, status, refreshKey]);
 
+  useEffect(() => {
+  const referenceValue = searchParams.get('reference');
+  const notificationType = searchParams.get('notificationType');
+
+  if (referenceValue === null || referenceValue.trim() === '') {
+    return;
+  }
+
+  const reference = referenceValue.trim();
+  let cancelled = false;
+
+  async function openNotifiedIncident() {
+    try {
+      const incident = await getIncidentByReferenceNumber(reference);
+
+      if (cancelled) return;
+
+      if (notificationType === 'NEW_INCIDENT') {
+        setFocusedIncident(incident);
+        setSelectedIncident(null);
+        setSearch('');
+      } else if (notificationType === 'STATUS_UPDATED') {
+        setSelectedIncident(incident);
+        setFocusedIncident(null);
+      } else {
+        setSelectedIncident(incident);
+      }
+    } catch (error) {
+      console.error('Unable to open notified incident:', error);
+
+      if (!cancelled) {
+        toast.error('Unable to find the incident from this notification.');
+      }
+    } finally {
+      if (!cancelled) {
+        setSearchParams(
+          (current) => {
+            const next = new URLSearchParams(current);
+            next.delete('reference');
+            next.delete('notificationType');
+            return next;
+          },
+          { replace: true },
+        );
+      }
+    }
+  }
+
+  void openNotifiedIncident();
+
+  return () => {
+    cancelled = true;
+  };
+}, [searchParams, setSearchParams]);
+
   const visibleIncidents = incidents.filter((incident) => {
     const searchableText = [
       incident.reference_number,
@@ -80,8 +140,75 @@ export default function AllIncidentsPage() {
   });
 
   return (
-    <>
-    <section className="space-y-6">
+  <>
+    {focusedIncident && (
+      <section className="rounded-2xl border border-blue-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+          <div>
+            <p className="text-sm font-semibold text-blue-600">
+              New Incident Report
+            </p>
+
+            <h2 className="mt-2 text-xl font-bold text-slate-900">
+              {focusedIncident.reference_number}
+            </h2>
+
+            <p className="mt-1 text-sm text-slate-500">
+              {focusedIncident.type.replaceAll('_', ' ')}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setFocusedIncident(null)}
+            className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Back to all incidents
+          </button>
+        </div>
+
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <div className="rounded-xl bg-slate-50 p-4">
+            <p className="text-xs text-slate-500">Priority</p>
+            <p className="mt-1 font-semibold text-slate-900">
+              {focusedIncident.priority}
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-slate-50 p-4">
+            <p className="text-xs text-slate-500">Current Status</p>
+            <p className="mt-1 font-semibold text-slate-900">
+              {focusedIncident.status.replaceAll('_', ' ')}
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-slate-50 p-4">
+            <p className="text-xs text-slate-500">Reported Location</p>
+            <p className="mt-1 font-semibold text-slate-900">
+              {focusedIncident.address || 'Location unavailable'}
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-slate-50 p-4">
+            <p className="text-xs text-slate-500">People Affected</p>
+            <p className="mt-1 font-semibold text-slate-900">
+              {focusedIncident.people_affected}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-5">
+          <h3 className="text-sm font-semibold text-slate-700">
+            Incident Description
+          </h3>
+          <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">
+            {focusedIncident.description}
+          </p>
+        </div>
+      </section>
+    )}
+
+    <section className={`space-y-6 ${focusedIncident ? 'hidden' : ''}`}>
       <div>
         <h2 className="text-xl font-bold text-slate-900">
           All Incidents

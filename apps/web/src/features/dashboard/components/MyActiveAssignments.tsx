@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import axios from 'axios';
 
 import {
@@ -35,6 +35,7 @@ interface MyActiveAssignmentsProps {
   loading: boolean;
   error: string | null;
   refetch: () => Promise<void>;
+  targetReference?: string | null;
 }
 
 function getPriorityStyles(priority: string) {
@@ -122,32 +123,39 @@ export default function MyActiveAssignments({
   loading,
   error,
   refetch,
+  targetReference,
 }: MyActiveAssignmentsProps) {
-  const [expandedAssignmentId, setExpandedAssignmentId] =
-    useState<string | null>(null);
+  const [expandedAssignmentId, setExpandedAssignmentId] = useState<string | null>(null);
 
-  const [resolvingAssignmentId, setResolvingAssignmentId] =
-    useState<string | null>(null);
+  const [resolvingAssignmentId, setResolvingAssignmentId] = useState<string | null>(null);
 
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error';
     message: string;
   } | null>(null);
 
-  const [resolutionFormAssignmentId, setResolutionFormAssignmentId] =
-  useState<string | null>(null);
+  const [resolutionFormAssignmentId, setResolutionFormAssignmentId] = useState<string | null>(null);
 
-    const [resolutionOutcome, setResolutionOutcome] =
-    useState<ResolutionOutcome>('RESOLVED');
+  const [resolutionOutcome, setResolutionOutcome] = useState<ResolutionOutcome>('RESOLVED');
 
-    const [resolutionSummary, setResolutionSummary] =
-    useState('');
+  const [resolutionSummary, setResolutionSummary] = useState('');
 
-    const [peopleAssisted, setPeopleAssisted] =
-    useState('0');
+  const [peopleAssisted, setPeopleAssisted] = useState('0');
 
-    const [additionalNotes, setAdditionalNotes] =
-    useState('');
+  const [additionalNotes, setAdditionalNotes] = useState('');
+
+  useEffect(() => {
+    if (!targetReference || !data) return;
+
+    const matchingAssignment = data.assignments.find(
+        (assignment) =>
+        assignment.incident?.reference_number === targetReference,
+    );
+
+    if (matchingAssignment) {
+        setExpandedAssignmentId(matchingAssignment.id);
+    }
+  }, [targetReference, data]);
 
  
   const handleSubmitResolutionReport = async (

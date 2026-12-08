@@ -1,8 +1,9 @@
 
-import { Bell, LogOut, Menu, Search } from 'lucide-react';
+import {LogOut, Menu, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import type { Role } from '../types/app.types';
+import NotificationCenter from '../features/notifications/components/NotificationCenter';
 
 interface NavbarProps {
   role: Role;
@@ -76,13 +77,8 @@ export default function Navbar({
           <Search size={20} />
         </button>
 
-        <button
-          aria-label="Notifications"
-          className="relative rounded-xl p-2.5 text-slate-500 hover:bg-slate-100"
-        >
-          <Bell size={20} />
-          <span className="absolute right-2 top-2 h-2 w-2 rounded-full border-2 border-white bg-red-500" />
-        </button>
+        {/* Notification Box */}
+        <NotificationCenter role={role} />
 
         <div className="hidden h-9 w-px bg-slate-200 sm:block" />
 
