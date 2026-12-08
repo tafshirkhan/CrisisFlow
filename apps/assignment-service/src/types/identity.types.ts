@@ -28,3 +28,11 @@ export interface UserDetailsResponse {
     role: string;
   };
 }
+
+export interface ActiveDispatchersResponse {
+  count: number;
+  dispatchers: {
+    id: string;
+    full_name: string;
+  }[];
+}

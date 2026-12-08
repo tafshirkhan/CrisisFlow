@@ -91,6 +91,26 @@ export async function findActiveResponders(): Promise<ResponderRecord[]> {
   return result.rows;
 }
 
+//Retrieves only active dispatcher accounts.
+export async function findActiveDispatchers(): Promise<
+  { id: string; full_name: string }[]
+> {
+  const result = await pool.query<{
+    id: string;
+    full_name: string;
+  }>(
+    `SELECT
+        id,
+        full_name
+     FROM users
+     WHERE role = 'DISPATCHER'
+       AND is_active = TRUE
+     ORDER BY full_name ASC, id ASC`,
+  );
+
+  return result.rows;
+}
+
 
 export async function findAllUsers() {
   const result = await pool.query(
@@ -254,3 +274,4 @@ export async function updateResponderAvailability(
 
   return result.rows[0]?.is_available;
 }
+

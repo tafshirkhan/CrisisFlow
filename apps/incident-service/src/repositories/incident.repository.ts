@@ -386,6 +386,7 @@ export const updateIncidentStatus = async (
          longitude,
          address,
          reported_by,
+         reporter_id,
          people_affected,
          additional_information,
          created_at,

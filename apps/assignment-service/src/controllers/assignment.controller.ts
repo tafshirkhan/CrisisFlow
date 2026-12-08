@@ -19,7 +19,8 @@ import { reassignAssignmentSchema } from '../validation-schemas/reassignment.sch
 import { resolutionReportSchema } from '../validation-schemas/resolution-report.schema.js';
 import { createResolutionReport, findAllResolutionReports, } from '../repositories/resolution-report.repository.js';
 import { findIncidentById } from '../services/incident-client.service.js';
-import { findUserDetailsById } from '../services/identity-client.service.js';
+import { findUserDetailsById, findActiveDispatchers } from '../services/identity-client.service.js';
+import { sendNotification } from '../services/notification-client.service.js';
 
 
 export const createAssignmentController = async (
@@ -37,12 +38,43 @@ export const createAssignmentController = async (
 
   try {
     const assignment = await createAssignment(
-        {
-        ...parsed.data,
-        assignedBy: request.user.sub,
-        },
-          request.headers.authorization?.replace(/^Bearer\s+/i, '') ?? '',
+    {
+      ...parsed.data,
+      assignedBy: request.user.sub,
+    },
+      request.headers.authorization?.replace(/^Bearer\s+/i, '') ?? '',
     );
+
+    // Notify the assigned responder.
+    try {
+      const [incident, responder] = await Promise.all([
+        findIncidentById(
+          assignment.incident_id,
+          request.headers.authorization?.replace(/^Bearer\s+/i, '') ?? '',
+        ),
+        findUserDetailsById(assignment.responder_id),
+      ]);
+
+      await sendNotification({
+        recipientUserId: assignment.responder_id,
+        notificationType: 'INCIDENT_ASSIGNED',
+        title: 'New Incident Assigned',
+        message: `You have been assigned to incident ${incident?.reference_number ?? assignment.incident_id}.`,
+        relatedIncidentId: assignment.incident_id,
+        relatedAssignmentId: assignment.id,
+        metadata: {
+          referenceNumber: incident?.reference_number ?? null,
+          responderName: responder?.full_name ?? null,
+          assignmentStatus: assignment.status,
+        },
+      });
+    } catch (error) {
+      request.log.error(
+        error,
+        'Failed to send assignment notification.',
+      );
+    }
+
 
     return reply.code(201).send({
       message: 'Responder assigned successfully.',
@@ -501,6 +533,54 @@ export const completeActiveAssignmentController = async (
   }
 };
 
+// Internal endpoint used by Incident Service to retrieve the active responder for an incident.
+export const getActiveAssignmentByIncidentController = async (
+  request: FastifyRequest<{
+    Querystring: {
+      incidentId: string;
+    };
+  }>,
+  reply: FastifyReply,
+) => {
+  const internalApiKey = process.env.INTERNAL_SERVICE_API_KEY;
+  const providedApiKey = request.headers['x-internal-api-key'];
+
+  if (
+    !internalApiKey ||
+    typeof providedApiKey !== 'string' ||
+    providedApiKey !== internalApiKey
+  ) {
+    return reply.code(401).send({
+      message: 'Invalid internal API key.',
+    });
+  }
+
+  const { incidentId } = request.query;
+
+  if (!incidentId) {
+    return reply.code(400).send({
+      message: 'Incident ID is required.',
+    });
+  }
+
+  try {
+    const assignments = await findAssignmentsByIncidentId(incidentId);
+
+    const activeAssignment =
+      assignments.find((assignment) => assignment.status === 'ACTIVE') ?? null;
+
+    return reply.code(200).send({
+      incidentId,
+      assignment: activeAssignment,
+    });
+  } catch (error) {
+    console.error('Get active assignment by incident failed:', error);
+
+    return reply.code(500).send({
+      message: 'Unable to retrieve active assignment.',
+    });
+  }
+};
 
 
 export const submitResolutionReportController = async (
@@ -562,6 +642,49 @@ export const submitResolutionReportController = async (
       responderId,
       parsed.data,
     );
+
+    // Notify all active dispatchers after the resolution report is saved.
+    try {
+      const [dispatchers, responder] = await Promise.all([
+        findActiveDispatchers(),
+        findUserDetailsById(responderId),
+      ]);
+
+      const notificationResults = await Promise.allSettled(
+        dispatchers.map((dispatcher) =>
+          sendNotification({
+            recipientUserId: dispatcher.id,
+            notificationType: 'RESOLUTION_SUBMITTED',
+            title: 'Resolution Report Submitted',
+            message: `A resolution report has been submitted for incident ${incident.reference_number}.`,
+            relatedIncidentId: incident.id,
+            relatedAssignmentId: assignment.id,
+            metadata: {
+              referenceNumber: incident.reference_number,
+              responderId,
+              responderName: responder?.full_name ?? null,
+              assignmentId: assignment.id,
+            },
+          }),
+        ),
+      );
+
+      const failedNotifications = notificationResults.filter(
+        (result) => result.status === 'rejected',
+      ).length;
+
+      if (failedNotifications > 0) {
+        request.log.warn(
+          { failedNotifications },
+          'Some dispatcher resolution notifications could not be delivered.',
+        );
+      }
+    } catch (error) {
+      request.log.error(
+        error,
+        'Failed to send resolution report notifications.',
+      );
+    }
 
     return reply.code(201).send({
       message: 'Resolution report submitted successfully.',

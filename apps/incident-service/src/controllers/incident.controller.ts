@@ -23,6 +23,12 @@ import type {
 } from '../types/incident.types.js';
 import { verifyActiveAssignment, completeActiveAssignment, } from '../services/assignment-client.service.js';
 
+import { getActiveDispatchers } from '../services/dispatcher-client.service.js';
+import { sendNotification } from '../services/notification-client.service.js';
+import {
+  getActiveAssignmentByIncident,
+} from '../services/active-assignment-client.service.js';
+
 //POST
 export const createIncidentHandler = async (
   request: FastifyRequest<{ Body: CreateIncidentBody }>,
@@ -34,6 +40,50 @@ export const createIncidentHandler = async (
       reporterId: request.user.sub,
       reportedBy: undefined,
     });
+
+  // Notify all active dispatchers about the new incident.
+  try {
+    const dispatchers = await getActiveDispatchers();
+
+    //    //Promise.allSettled()?
+    // If there are two dispatchers and one notification fails:
+    // - The other dispatcher can still receive their notification.
+    // - Incident creation remains successful.
+    // - Notification failures are logged.
+    // - The citizen still receives the normal incident creation response.
+    const notificationResults = await Promise.allSettled(
+      dispatchers.map((dispatcher) =>
+        sendNotification({
+          recipientUserId: dispatcher.id,
+          notificationType: 'NEW_INCIDENT',
+          title: 'New Incident Reported',
+          message: `A new incident (${incident.reference_number}) has been reported and requires review.`,
+          relatedIncidentId: incident.id,
+          metadata: {
+            referenceNumber: incident.reference_number,
+            priority: incident.priority,
+            status: incident.status,
+          },
+        }),
+      ),
+    );
+
+    const failedNotifications = notificationResults.filter(
+      (result) => result.status === 'rejected',
+    ).length;
+
+    if (failedNotifications > 0) {
+      request.log.warn(
+        { failedNotifications },
+        'Some dispatcher notifications could not be delivered.',
+      );
+    }
+  } catch (error) {
+    request.log.error(
+      error,
+      'Failed to send new incident notifications.',
+    );
+  }
 
     //FOR AUDIT LOG
     await sendAuditEvent({
@@ -209,6 +259,65 @@ export const updateIncidentStatusHandler = async (
       request.params.id,
       requestedStatus,
     );
+
+    // Send status update notifications only when the status actually changes.
+    if (currentStatus !== incident.status) {
+      try {
+        const notificationRecipients = new Set<string>();
+
+        // Notify the citizen who reported the incident.
+        if (incident.reporter_id) {
+          notificationRecipients.add(incident.reporter_id);
+        }
+
+        // Notify the assigned responder, if an active assignment exists.
+        const activeAssignment = await getActiveAssignmentByIncident(
+          incident.id,
+        );
+
+        if (activeAssignment) {
+          notificationRecipients.add(activeAssignment.responder_id);
+        }
+
+        const notificationResults = await Promise.allSettled(
+          Array.from(notificationRecipients).map((recipientUserId) =>
+            sendNotification({
+              recipientUserId,
+              notificationType: 'STATUS_UPDATED',
+              title: 'Incident Status Updated',
+              message: `Incident ${incident.reference_number} status changed from ${currentStatus} to ${incident.status}.`,
+              relatedIncidentId: incident.id,
+              relatedAssignmentId: activeAssignment?.id ?? null,
+              metadata: {
+                referenceNumber: incident.reference_number,
+                previousStatus: currentStatus,
+                newStatus: incident.status,
+              },
+            }),
+          ),
+        );
+
+        const failedNotifications = notificationResults.filter(
+          (result) => result.status === 'rejected',
+        ).length;
+
+        if (failedNotifications > 0) {
+          request.log.warn(
+            { failedNotifications },
+            'Some incident status notifications could not be delivered.',
+          );
+        }
+      } catch (error) {
+        request.log.error(
+          error,
+          'Failed to send incident status notifications.',
+        );
+      }
+    }
+
+
+
+
 
     // Complete the responder's assignment after successful incident resolution.
     if (role === 'RESPONDER' && requestedStatus === 'RESOLVED') {

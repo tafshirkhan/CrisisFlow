@@ -1,5 +1,6 @@
 import type {
   ActiveRespondersResponse,
+  ActiveDispatchersResponse,
   ResponderEligibilityResponse,
   UserDetailsResponse,
 } from '../types/identity.types.js';
@@ -102,4 +103,34 @@ export const findUserDetailsById = async (userId: string,
   const data = (await response.json()) as UserDetailsResponse;
 
   return data.user;
+};
+
+export const findActiveDispatchers = async (): Promise<
+  ActiveDispatchersResponse['dispatchers']
+> => {
+  if (!identityServiceUrl || !identityServiceApiKey) {
+    throw new Error(
+      'Identity Service URL or internal API key is not configured.',
+    );
+  }
+
+  const response = await fetch(
+    `${identityServiceUrl}/api/v1/internal/dispatchers`,
+    {
+      headers: {
+        'x-internal-api-key': identityServiceApiKey,
+      },
+      signal: AbortSignal.timeout(5000),
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      `Identity Service request failed with status ${response.status}.`,
+    );
+  }
+
+  const data = (await response.json()) as ActiveDispatchersResponse;
+
+  return data.dispatchers;
 };

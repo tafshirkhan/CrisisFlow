@@ -14,6 +14,7 @@ import { createAssignmentController,
         completeActiveAssignmentController,
         submitResolutionReportController,
         getResolutionReportsController,
+        getActiveAssignmentByIncidentController,
       } from '../controllers/assignment.controller.js';
 
 import { authenticate } from '../services/authenticate.js';
@@ -178,6 +179,12 @@ export const assignmentRoutes = async (
   app.post(
     '/internal/complete-active-assignment',
     completeActiveAssignmentController,
+  );
+
+  // Internal endpoint for Incident Service to retrieve an incident's active assignment.
+  app.get(
+    '/internal/active-assignment',
+    getActiveAssignmentByIncidentController,
   );
 
 };
