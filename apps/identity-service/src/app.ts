@@ -46,13 +46,18 @@ export const buildApp = () => {
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
+  //It configures JWT functionality.
   app.register(jwt, {
-    secret: jwtSecret,
+    secret: jwtSecret, //	Secret used to sign and verify JWTs.
     sign: {
-      expiresIn: '15m',
+      expiresIn: '15m', //Sets the token expiration time to 15 minutes.
     },
   });
 
+//registers the authentication endpoints.
+//POST /api/v1/auth/register
+//POST /api/v1/auth/login
+//GET  /api/v1/auth/me
   app.register(authRoutes, {
     prefix: '/api/v1/auth',
   });

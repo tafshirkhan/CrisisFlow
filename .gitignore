@@ -30,4 +30,4 @@ Desktop.ini
 *.temp
 
 # Uploaded incident files
-uploads/
+uploads/.env.rabbitmq

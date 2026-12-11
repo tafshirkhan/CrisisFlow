@@ -8,11 +8,13 @@ import reportsRoutes from './routes/reports.routes.js';
 
 import { incidentRoutes } from './routes/incident.routes.js';
 
+//Create the Fastify application, buildApp()? It separates application configuration from server startup.
 export const buildApp = () => {
   const app = Fastify({
     logger: false,
   });
 
+  //reads the JWT secret from the root .env file.
   const jwtSecret = process.env.JWT_SECRET;
   console.log(
   'JWT_SECRET fingerprint:',
@@ -28,7 +30,7 @@ export const buildApp = () => {
     );
   }
 
-  //CORS Allow requests from the React frontend.
+  //CORS Allow requests from the React frontend. allowed to make browser-based requests to your backend.
   app.register(cors, {
     origin: [
       'http://localhost:5173',
@@ -43,7 +45,7 @@ export const buildApp = () => {
     secret: jwtSecret,
   });
 
-  // Enable multipart file uploads.
+  // Enable multipart file uploads. enables the backend to receive file uploads.
   app.register(multipart, {
     limits: {
       fileSize: 50 * 1024 * 1024, // 50 MB per file
@@ -51,6 +53,7 @@ export const buildApp = () => {
     },
   });
 
+  //allows developers or monitoring systems to check whether the service is responding.
   app.get('/health', async () => {
     return {
       status: 'ok',
@@ -60,6 +63,7 @@ export const buildApp = () => {
     };
   });
 
+  //This registers all routes defined in incident.routes.js
   app.register(incidentRoutes, {
     prefix: '/api/v1/incidents',
   });

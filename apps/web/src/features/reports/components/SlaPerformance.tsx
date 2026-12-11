@@ -14,9 +14,10 @@ export default function SlaPerformance({
     {
       label: 'SLA Compliance',
       value:
-        data?.complianceRate != null
-          ? `${data.complianceRate.toFixed(1)}%`
-          : '—',
+      data?.complianceRate != null &&
+      Number.isFinite(Number(data.complianceRate))
+        ? `${Number(data.complianceRate).toFixed(1)}%`
+        : '—',
       description: 'Dispatched within target',
     },
     {
